@@ -84,4 +84,36 @@ def remove_comments(token_groups):
 ```
 
 ## Untokenizing Groups
-Each TokenGroup knows how to produce a line containing its relevant tokens. Care is taken to separate word style operators from symbol style operators. The _`untokenize`_ function itself looks for groups that are of type `INDENT` and `DEDENT` to keep track of the current indentation level.
+Each TokenGroup knows how to produce a line containing its relevant tokens. Care is taken to separate word style operators from symbol style operators, but the original white space is ignored in favor of a maintaining the minimum lexically required spacing. This is the main strength of the python-minimizer - it uses the type information from Python's tokenize module to understand what the code looks like. That is to say: the python-minimizer works regardless of the original source code's format (as long as it is legal python) since it uses Python's own understanding of the language to make decisions about where tokens belong. Here is a snippet from the TokenGroup's _`untokenize`_ function:
+```python
+_WORD_OPS = ('and', 'or', 'not', 'is', 'in', 'for', 'while', 'return')
+for tok in self._tokens:
+	if tok[0] != NEWLINE and tok[0] != NL:
+		if prev:
+			if rmwspace:
+				if (prev[0] == NAME and tok[0] == NAME) or \
+					 (prev[0] == OP and tok[1] in self._WORD_OPS) or \
+					 (tok[0] in (OP, STRING) and prev[1] in self._WORD_OPS):
+					ret = ''.join([ret, wspace_char])
+```
+
+
+The module level _`untokenize`_ function itself looks for groups that are of type `INDENT` and `DEDENT` to keep track of the current indentation level, but otherwise leaves the work to the TokenGroup itself:
+```python
+def untokenize(tgroups, rmwspace, wspace_char, indent_char):
+	ret = []
+	indent_lvl = 0
+	for grp in tgroups:
+		if grp.type == TokenGroup.Type.INDENT:
+			indent_lvl += 1
+			continue
+		elif grp.type == TokenGroup.Type.DEDENT:
+			indent_lvl -= 1
+			continue
+		elif grp.type == TokenGroup.Type.EOF:
+			continue
+		ret.append(
+			''.join([indent_char*indent_lvl, grp.untokenize(rmwspace, wspace_char)])
+		)
+	return '\n'.join(ret)
+```
