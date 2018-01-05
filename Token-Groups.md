@@ -88,32 +88,31 @@ Each TokenGroup knows how to produce a line containing its relevant tokens. Care
 ```python
 _WORD_OPS = ('and', 'or', 'not', 'is', 'in', 'for', 'while', 'return')
 for tok in self._tokens:
-  if tok[0] != NEWLINE and tok[0] != NL:
-    if prev:
-      [...]
-      if (prev[0] == NAME and tok[0] == NAME) or \
-       (prev[0] == OP and tok[1] in self._WORD_OPS) or \
-       (tok[0] in (OP, STRING) and prev[1] in self._WORD_OPS):
-        ret = ''.join([ret, wspace_char])
+	if tok[0] != NEWLINE and tok[0] != NL:
+		if prev:
+			[...]
+			if (prev[0] == NAME and tok[0] == NAME) or \
+				 (prev[0] == OP and tok[1] in self._WORD_OPS) or \
+				 (tok[0] in (OP, STRING) and prev[1] in self._WORD_OPS):
+				ret = ''.join([ret, wspace_char])
 ```
 
 
 The module level _`untokenize`_ function itself looks for groups that are of type `INDENT` and `DEDENT` to keep track of the current indentation level, but otherwise leaves the work to the TokenGroup itself:
 ```python
-def untokenize(tgroups, rmwspace, wspace_char, indent_char):
-  ret = []
-  indent_lvl = 0
-  for grp in tgroups:
-    if grp.type == TokenGroup.Type.INDENT:
-      indent_lvl += 1
-      continue
-    elif grp.type == TokenGroup.Type.DEDENT:
-      indent_lvl -= 1
-      continue
-    elif grp.type == TokenGroup.Type.EOF:
-      continue
-    ret.append(
-      ''.join([indent_char*indent_lvl, grp.untokenize(rmwspace, wspace_char)])
-    )
-  return '\n'.join(ret)
+ret = []
+indent_lvl = 0
+for grp in tgroups:
+	if grp.type == TokenGroup.Type.INDENT:
+		indent_lvl += 1
+		continue
+	elif grp.type == TokenGroup.Type.DEDENT:
+		indent_lvl -= 1
+		continue
+	elif grp.type == TokenGroup.Type.EOF:
+		continue
+	ret.append(
+		''.join([indent_char*indent_lvl, grp.untokenize(rmwspace, wspace_char)])
+	)
+return '\n'.join(ret)
 ```
